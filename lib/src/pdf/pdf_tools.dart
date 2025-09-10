@@ -19,6 +19,8 @@ Future<Document> generateComponentPdf({
   required GameComponent component,
   required double bleed,
   required Future<Uint8List> Function(String filename) loadAsset,
+  required bool includeFront,
+  required bool includeBack,
 }) async {
   // load all assets
   final assetBundle = <String, Uint8List>{};
@@ -34,47 +36,101 @@ Future<Document> generateComponentPdf({
   );
 
   final actualBleed = 2.0;
-  final doubleBleed = bleed * 2;
+  var doubleBleed = bleed * 2;
   print('doubleBleed: $doubleBleed');
   print('component.size: ${component.size}');
-  _pdf.addPage(Page(
-      pageFormat: PdfPageFormat((component.size.x + doubleBleed) * dpi,
-          (component.size.y + doubleBleed) * dpi),
-      build: (context) => LayoutBuilder(
-          builder: (context, constraints) => Stack(children: [
-                Positioned(
-                    top: (bleed - actualBleed) * dpi,
-                    left: (bleed - actualBleed) * dpi,
-                    right: (bleed - actualBleed) * dpi,
-                    bottom: (bleed - actualBleed) * dpi,
-                    child: component.frontBuilder(GameComponentUiContext(
-                      theme: theme,
-                      assets: assetBundle,
-                      pdfContext: context,
-                      constraints: constraints!,
-                      bleed: actualBleed,
-                      component: component,
-                    )))
-              ]))));
 
-  _pdf.addPage(Page(
-      pageFormat: PdfPageFormat((component.size.x + doubleBleed) * dpi,
-          (component.size.y + doubleBleed) * dpi),
-      build: (context) => LayoutBuilder(
-          builder: (context, constraints) => Stack(children: [
-                Positioned(
-                    top: (bleed - actualBleed) * dpi,
-                    left: (bleed - actualBleed) * dpi,
-                    right: (bleed - actualBleed) * dpi,
-                    bottom: (bleed - actualBleed) * dpi,
-                    child: component.backBuilder(GameComponentUiContext(
+  if (includeFront)
+    _pdf.addPage(Page(
+        pageFormat: PdfPageFormat((component.size.x + doubleBleed) * dpi,
+            (component.size.y + doubleBleed) * dpi),
+        build: (context) => LayoutBuilder(
+            builder: (context, constraints) => Stack(children: [
+                  Positioned(
+                      top: (bleed - actualBleed) * dpi,
+                      left: (bleed - actualBleed) * dpi,
+                      right: (bleed - actualBleed) * dpi,
+                      bottom: (bleed - actualBleed) * dpi,
+                      child: component.frontBuilder(GameComponentUiContext(
+                        dpi: dpi,
                         theme: theme,
                         assets: assetBundle,
                         pdfContext: context,
                         constraints: constraints!,
                         bleed: actualBleed,
-                        component: component)))
-              ]))));
+                        component: component,
+                      ))),
+                  // Positioned(
+                  //     top: (bleed) * dpi,
+                  //     left: (bleed) * dpi,
+                  //     right: (bleed) * dpi,
+                  //     bottom: (bleed) * dpi,
+                  //     child: Container(
+                  //         decoration: BoxDecoration(
+                  //             border: Border.all(
+                  //                 width: 1, color: PdfColors.white)))),
+                  // Positioned(
+                  //     top: (bleed + 2) * dpi,
+                  //     left: (bleed + 2) * dpi,
+                  //     right: (bleed + 2) * dpi,
+                  //     bottom: (bleed + 2) * dpi,
+                  //     child: Container(
+                  //         decoration: BoxDecoration(
+                  //             border: Border.all(
+                  //                 width: 1, color: PdfColors.yellow))))
+                ]))));
+
+  // if (includeFront)
+  //   _pdf.addPage(Page(
+  //       pageFormat:
+  //           PdfPageFormat((component.size.x) * dpi, (component.size.y) * dpi),
+  //       build: (context) => LayoutBuilder(
+  //           builder: (context, constraints) => Stack(children: [
+  //                 Positioned(
+  //                     top: (-actualBleed) * dpi,
+  //                     left: (-actualBleed) * dpi,
+  //                     right: (-actualBleed) * dpi,
+  //                     bottom: (-actualBleed) * dpi,
+  //                     child: component.frontBuilder(GameComponentUiContext(
+  //                       dpi: dpi,
+  //                       theme: theme,
+  //                       assets: assetBundle,
+  //                       pdfContext: context,
+  //                       constraints: constraints!,
+  //                       bleed: actualBleed,
+  //                       component: component,
+  //                     ))),
+  //                 Positioned(
+  //                     top: 0,
+  //                     left: 0,
+  //                     right: 0,
+  //                     bottom: 0,
+  //                     child: Container(
+  //                         decoration: BoxDecoration(
+  //                             border: Border.all(
+  //                                 width: 1, color: PdfColors.white))))
+  //               ]))));
+
+  if (includeBack)
+    _pdf.addPage(Page(
+        pageFormat: PdfPageFormat((component.size.x + doubleBleed) * dpi,
+            (component.size.y + doubleBleed) * dpi),
+        build: (context) => LayoutBuilder(
+            builder: (context, constraints) => Stack(children: [
+                  Positioned(
+                      top: (bleed - actualBleed) * dpi,
+                      left: (bleed - actualBleed) * dpi,
+                      right: (bleed - actualBleed) * dpi,
+                      bottom: (bleed - actualBleed) * dpi,
+                      child: component.backBuilder(GameComponentUiContext(
+                          dpi: dpi,
+                          theme: theme,
+                          assets: assetBundle,
+                          pdfContext: context,
+                          constraints: constraints!,
+                          bleed: actualBleed,
+                          component: component)))
+                ]))));
   return _pdf;
 }
 
@@ -84,14 +140,19 @@ Future writeComponentPdf({
   required GameComponent component,
   required double bleed,
   required Future<Uint8List> Function(String filename) loadAsset,
+  required bool includeFront,
+  required bool includeBack,
 }) async {
   final file = File(path);
   await file.writeAsBytes(await (await generateComponentPdf(
-          dpi: 12,
-          theme: theme,
-          component: component,
-          loadAsset: loadAsset,
-          bleed: bleed))
+    dpi: 12,
+    theme: theme,
+    component: component,
+    loadAsset: loadAsset,
+    bleed: bleed,
+    includeBack: includeBack,
+    includeFront: includeFront,
+  ))
       .save());
 }
 
@@ -274,6 +335,7 @@ Future<List<Document>> generatePdfSheets({
                                           child: side == PageSide.front
                                               ? components[componentsIdx[col + (row * colsPerPage)]!]
                                                   .frontBuilder(GameComponentUiContext(
+                                                      dpi: dpi,
                                                       theme: theme,
                                                       assets: assetBundle,
                                                       pdfContext: context,
@@ -286,6 +348,7 @@ Future<List<Document>> generatePdfSheets({
                                                                   colsPerPage)]!]))
                                               : components[componentsIdx[col + (row * colsPerPage)]!]
                                                   .backBuilder(GameComponentUiContext(
+                                                      dpi: dpi,
                                                       theme: theme,
                                                       assets: assetBundle,
                                                       pdfContext: context,

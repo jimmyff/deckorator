@@ -11,6 +11,7 @@ class GameComponentUiContext {
   final pw.BoxConstraints constraints;
   final Map<String, Uint8List> assets;
 
+  final double dpi;
   final double bleedUnscaled;
 
   double get bleed => bleedUnscaled * scale;
@@ -28,8 +29,8 @@ class GameComponentUiContext {
     return assets[key]!;
   }
 
-  double widthPercent(num v) => size.x * (v / 100);
-  double heightPercent(num v) => size.y * (v / 100);
+  double widthPercent(num v) => component.widthPercent(v) * dpi;
+  double heightPercent(num v) => component.heightPercent(v) * dpi;
 
 /*
 
@@ -45,6 +46,7 @@ class GameComponentUiContext {
     required this.assets,
     required this.pdfContext,
     required this.constraints,
+    required this.dpi,
     required double bleed,
     required this.component,
   })  : this.bleedUnscaled = bleed,
@@ -69,6 +71,9 @@ class GameComponent {
 
   double widthWithBleed(double bleed) => size.x + (bleed * 2);
   double heightWithBleed(double bleed) => size.y + (bleed * 2);
+
+  double widthPercent(num v) => size.x * (v / 100);
+  double heightPercent(num v) => size.y * (v / 100);
 
   GameComponent({
     required this.assets,
